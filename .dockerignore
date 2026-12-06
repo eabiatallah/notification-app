@@ -1,0 +1,15 @@
+**
+!Dockerfile
+!.dockerignore
+!gradlew
+!settings.gradle
+!build.gradle
+!gradle/
+!gradle/wrapper/
+!gradle/wrapper/gradle-wrapper.jar
+!gradle/wrapper/gradle-wrapper.properties
+!src/
+!src/main/
+!src/main/**
+!src/test/
+!src/test/**
