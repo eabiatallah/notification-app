@@ -34,6 +34,12 @@ public class KafkaConsumerConfig {
     // DeadLetterPublishingRecoverer's default destination resolver appends "-dlt" to the original topic.
     public static final String USER_CREATED_DEAD_LETTER_TOPIC = USER_CREATED_TOPIC + "-dlt";
 
+    // Must match Authorization-Server's KafkaTopicConfig.PASSWORD_RESET_REQUESTED_TOPIC.
+    public static final String PASSWORD_RESET_REQUESTED_TOPIC = "password-reset.requested";
+
+    public static final String PASSWORD_RESET_REQUESTED_DEAD_LETTER_TOPIC =
+            PASSWORD_RESET_REQUESTED_TOPIC + "-dlt";
+
     // Single partition is deliberate for per-key ordering; raise concurrency below too if you ever raise this.
     @Bean
     public NewTopic userCreatedTopic() {
@@ -44,6 +50,16 @@ public class KafkaConsumerConfig {
     @Bean
     public NewTopic userCreatedDeadLetterTopic() {
         return TopicBuilder.name(USER_CREATED_DEAD_LETTER_TOPIC).partitions(1).build();
+    }
+
+    @Bean
+    public NewTopic passwordResetRequestedTopic() {
+        return TopicBuilder.name(PASSWORD_RESET_REQUESTED_TOPIC).partitions(1).build();
+    }
+
+    @Bean
+    public NewTopic passwordResetRequestedDeadLetterTopic() {
+        return TopicBuilder.name(PASSWORD_RESET_REQUESTED_DEAD_LETTER_TOPIC).partitions(1).build();
     }
 
     // Builds the consumer factory with manual offset commits and plain String (de)serialization.
@@ -88,8 +104,8 @@ public class KafkaConsumerConfig {
                     throw new IllegalStateException("MongoDB persistence failed; retaining Kafka event", exception);
                 }
             }
-            log.error("Giving up on event after exhausting retries; publishing to {}: {}",
-                    USER_CREATED_DEAD_LETTER_TOPIC, record, exception);
+            log.error("Giving up on event after exhausting retries; publishing to {}-dlt: {}",
+                    record.topic(), record, exception);
             deadLetterRecoverer.accept(record, exception);
         }, new FixedBackOff(5000L, 3L));
         // Permanent mail failures (bad credentials, unparsable address) should not burn retries.

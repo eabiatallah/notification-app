@@ -40,24 +40,25 @@ public class UserCreatedListener {
         try {
             event = jsonMapper.readValue(record.value(), UserCreatedEvent.class);
         } catch (JacksonException | IllegalArgumentException exception) {
-            eventStore.markFailed(consumed, null, "MALFORMED_PAYLOAD");
+            eventStore.markFailed(consumed, null, null, "MALFORMED_PAYLOAD");
             log.error("Rejected malformed user-created event");
             throw new IllegalArgumentException("Malformed user-created event", exception);
         }
         if (event == null || !validator.validate(event).isEmpty()) {
-            eventStore.markFailed(consumed, event, "INVALID_EVENT");
+            eventStore.markFailed(consumed, event == null ? null : event.userId(),
+                    event == null ? null : event.email(), "INVALID_EVENT");
             log.error("Rejected user-created event with invalid userId or email");
             throw new IllegalArgumentException("User-created event requires a positive userId and valid email");
         }
         try {
-            consumed = eventStore.markSending(consumed, event);
+            consumed = eventStore.markSending(consumed, event.userId(), event.email());
             emailService.sendWelcomeEmail(event);
         } catch (MailException exception) {
-            eventStore.markFailed(consumed, event, "EMAIL_DELIVERY_FAILED");
+            eventStore.markFailed(consumed, event.userId(), event.email(), "EMAIL_DELIVERY_FAILED");
             log.error("Failed registration email for event {}", consumed.id());
             throw exception;
         }
-        eventStore.markSent(consumed, event);
+        eventStore.markSent(consumed, event.userId(), event.email());
         log.info("Sent registration email for userId {}", event.userId());
     }
 }

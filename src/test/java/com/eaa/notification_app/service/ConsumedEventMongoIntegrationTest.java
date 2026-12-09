@@ -31,7 +31,7 @@ class ConsumedEventMongoIntegrationTest {
                 var user = new UserCreatedEvent(42L, "registered@example.com");
                 var pending = store.beginAttempt(record);
                 assertEquals(DeliveryStatus.PENDING, template.findById(pending.id(), ConsumedEvent.class).status());
-                store.markFailed(pending, user, "EMAIL_DELIVERY_FAILED");
+                store.markFailed(pending, user.userId(), user.email(), "EMAIL_DELIVERY_FAILED");
                 var failed = template.findById(pending.id(), ConsumedEvent.class);
                 assertEquals(DeliveryStatus.FAILED, failed.status());
                 assertEquals("EMAIL_DELIVERY_FAILED", failed.failureCode());
@@ -39,7 +39,7 @@ class ConsumedEventMongoIntegrationTest {
                 var retry = store.beginAttempt(record);
                 assertEquals(2, retry.attempts());
                 assertEquals(pending.receivedAt().toEpochMilli(), retry.receivedAt().toEpochMilli());
-                store.markSent(retry, user);
+                store.markSent(retry, user.userId(), user.email());
                 var sent = template.findById(pending.id(), ConsumedEvent.class);
                 assertEquals(DeliveryStatus.SENT, sent.status());
                 assertEquals(record.value(), sent.payload());
@@ -49,7 +49,7 @@ class ConsumedEventMongoIntegrationTest {
 
                 var invalid = store.beginAttempt(new ConsumerRecord<String, String>(
                         "user.created", 0, 11L, null, "not-json"));
-                store.markFailed(invalid, null, "MALFORMED_PAYLOAD");
+                store.markFailed(invalid, null, null, "MALFORMED_PAYLOAD");
                 assertEquals("not-json", template.findById(invalid.id(), ConsumedEvent.class).payload());
                 assertEquals(2, repository.count());
             } finally {

@@ -2,7 +2,6 @@ package com.eaa.notification_app.service;
 
 import com.eaa.notification_app.event.ConsumedEvent;
 import com.eaa.notification_app.event.ConsumedEvent.DeliveryStatus;
-import com.eaa.notification_app.event.UserCreatedEvent;
 import com.eaa.notification_app.repository.ConsumedEventRepository;
 
 import java.time.Instant;
@@ -60,23 +59,22 @@ public class ConsumedEventStore {
     }
 
     // Persisted right before the SMTP call so a mid-send crash leaves visible evidence instead of looking untried.
-    public ConsumedEvent markSending(ConsumedEvent consumed, UserCreatedEvent event) {
-        return update(consumed, event, DeliveryStatus.SENDING, null);
+    public ConsumedEvent markSending(ConsumedEvent consumed, Long userId, String email) {
+        return update(consumed, userId, email, DeliveryStatus.SENDING, null);
     }
 
-    public void markSent(ConsumedEvent consumed, UserCreatedEvent event) {
-        update(consumed, event, DeliveryStatus.SENT, null);
+    public void markSent(ConsumedEvent consumed, Long userId, String email) {
+        update(consumed, userId, email, DeliveryStatus.SENT, null);
     }
 
-    public void markFailed(ConsumedEvent consumed, UserCreatedEvent event, String failureCode) {
-        update(consumed, event, DeliveryStatus.FAILED, failureCode);
+    public void markFailed(ConsumedEvent consumed, Long userId, String email, String failureCode) {
+        update(consumed, userId, email, DeliveryStatus.FAILED, failureCode);
     }
 
-    private ConsumedEvent update(ConsumedEvent consumed, UserCreatedEvent event,
+    private ConsumedEvent update(ConsumedEvent consumed, Long userId, String email,
                         DeliveryStatus status, String failureCode) {
         return repository.save(new ConsumedEvent(consumed.id(), consumed.topic(), consumed.partition(),
-                consumed.offset(), consumed.payload(), event == null ? null : event.userId(),
-                event == null ? null : event.email(), status, consumed.attempts(),
+                consumed.offset(), consumed.payload(), userId, email, status, consumed.attempts(),
                 consumed.receivedAt(), Instant.now(), failureCode));
     }
 }
